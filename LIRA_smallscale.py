@@ -31,7 +31,7 @@ class Config:
     method_name: str = 'LIRA_RE'
     dataset: str = 'sift' # sift, glove
     dis_metric: str = None
-    k: int = 100
+    k: int = 10
     n_bkt: int = 64 # 64 for small-scale; 1024 for large-scale
     n_epoch: int = 10 # model training epoch, 10 for small-scale; 30 for large-scale
     batch_size: int = 512
@@ -47,6 +47,13 @@ class Config:
     file_name: str = f'{dataset}-k={k}-ML_kmeans={n_bkt}_{inner_index_type}_ReType={duplicate_type}'
     log_name: str = f'{file_name}.txt'
     df_name: str = f'{file_name}.csv'
+
+    # add data, query, gt path
+    dataset_path: str = f'/data/vector_datasets/{dataset}'
+    query_file: str = f'{dataset_path}/{dataset}_query.fvecs'
+    data_file: str = f'{dataset_path}/{dataset}_base.fvecs'
+    gnd_file: str = f'{dataset_path}/{dataset}_groundtruth.ivecs'
+    data_knn_file: str = f'{dataset_path}/{dataset}_{k}NN.npy'
 
     def update(self):
         if self.dis_metric == None:
@@ -200,7 +207,8 @@ if __name__ == "__main__":
     fw = open(cfg.pth_log + cfg.log_name, 'a', encoding='utf-8')
     
     # (1) load data and query
-    x_d, x_q, _, _ = load_data(cfg.dataset)
+    x_d = mmap_fvecs(cfg.data_file)
+    x_q = mmap_fvecs(cfg.query_file)
     fprint(f">> dataset: {cfg.dataset}, data_sizes: {x_d.shape}, query_size: {x_q.shape}, n_bkt: {n_bkt}, knn: {cfg.k}, num_threads: {num_threads}", fw)
     n_d, dim = x_d.shape
     n_q, dim = x_q.shape
@@ -208,8 +216,8 @@ if __name__ == "__main__":
     fprint(f">> device: {device}", fw)
 
     fprint(">> begin data preprocessing (please wait a few minutes)", fw)
-    knn_data = get_flat_GT_knn(x_d, x_d, cfg, datatype="data")
-    knn_query = get_flat_GT_knn(x_d, x_q, cfg)
+    knn_data = get_flat_GT_knn(x_d, x_d, cfg)
+    knn_query = read_ivecs(cfg.gnd_file)
 
     # (2) initial partitioning
     data_2_bkt = np.full((n_d, cfg.n_mul), -1) # -1 for empty value

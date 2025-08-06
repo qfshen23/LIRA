@@ -152,20 +152,20 @@ def fprint(message, file=None):
         print(message, file=file)  # print to file
 
 
-def get_flat_GT_knn(x_data, x_query, cfg, datatype="query"):
+def get_flat_GT_knn(x_data, x_query, cfg):
     '''
     get the top-k knn of query or data on the dataset with len(x_data)
     x_data can be a subset of the whole dataset
     '''
-    pth_query_knn = f'./dataset/{cfg.dataset}/{cfg.dataset}-xd{len(x_data)}_{datatype}_knn{cfg.k}.npy'
-    if not os.path.exists(pth_query_knn):
+    pth_data_knn = cfg.data_knn_file
+    if not os.path.exists(pth_data_knn):
         dim = x_data.shape[1]
         index_flat = faiss.IndexFlatL2(dim)
         index_flat.add(x_data)
         _, knn_query = index_flat.search(x_query, cfg.k)
-        np.save(pth_query_knn, knn_query)
+        np.save(pth_data_knn, knn_query)
     else:
-        knn_query = np.load(pth_query_knn)
+        knn_query = np.load(pth_data_knn)
         knn_query = knn_query.astype(int) # will be loaded as float
 
     return knn_query
